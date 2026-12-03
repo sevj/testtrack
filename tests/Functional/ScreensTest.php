@@ -86,6 +86,7 @@ final class ScreensTest extends TestCase
     {
         self::assertSame(200, $this->send('GET', 'assets/switchyard.css')->getStatusCode());
         self::assertSame(200, $this->send('GET', 'assets/testtrack.css')->getStatusCode());
+        self::assertSame('image/svg+xml', $this->send('GET', 'assets/favicon.svg')->headers->get('Content-Type'));
         self::assertSame(404, $this->send('GET', 'assets/../composer.json')->getStatusCode());
         self::assertSame(404, $this->send('GET', 'assets/../src/server.css')->getStatusCode());
     }
