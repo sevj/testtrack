@@ -58,6 +58,40 @@ self::assertTrue($crm->diff()->isEmpty(), $crm->diff()->describe());
 `$crm->fail(Fault::LOST_ANSWER, on: 'POST /contacts')` makes the next creation fail for the client, although it is saved.
 A call that is not simulated throws a `LogicException`.
 
+## Without access to the real API, then with it
+
+A definition written from a documentation repeats its mistakes, and yours. Say how each rule is known:
+
+```php
+$api->fact(Source::Documented, 'A new token revokes the previous one', 'https://docs.example.com/auth');
+$api->fact(Source::Assumed, 'Two contacts may have the same email');
+```
+
+`vendor/bin/testtrack facts loopline` lists them, the assumed ones first: the questions to ask the partner.
+
+Once there is an access, the same calls run on both sides and their answers are compared:
+
+```php
+$api->addScenario('create and read', static function (Calls $calls): void {
+    $id = $calls->request('POST', 'contacts', ['json' => ['Email' => 'testtrack@example.com']])->value('id');
+    $calls->after('DELETE', 'contacts/'.$id);       // once the scenario is over, even when it fails
+    $calls->request('GET', 'contacts/'.$id);
+});
+```
+
+```php
+// testtrack.php
+$testtrack->real('loopline', (string) getenv('LOOPLINE_URL'), ['auth_bearer' => (string) getenv('LOOPLINE_TOKEN')]);
+```
+
+```
+vendor/bin/testtrack verify loopline                # exits with 1 when the answers differ
+```
+
+It compares the statuses, the content types, and the names and types of the fields, never their values. The scenarios
+write to the real API: give it a sandbox or a test account. The command asks before it starts, unless `--yes`. It needs
+`symfony/http-client`. The simulated side does not check credentials here, so a scenario says nothing about them.
+
 ## Developing
 
 ```

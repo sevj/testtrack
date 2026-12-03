@@ -15,7 +15,7 @@ use Testtrack\Storage\Database;
  */
 final readonly class Engine
 {
-    public function __construct(private Api $api, private Database $db)
+    public function __construct(private Api $api, private Database $db, private bool $checkCredentials = true)
     {
         $db->useRules($api->resources);
     }
@@ -54,7 +54,7 @@ final readonly class Engine
     {
         try {
             return $this->db->transaction(function () use ($request, $route, $parameters): Response {
-                if (!$route->public) {
+                if ($this->checkCredentials && !$route->public) {
                     $this->api->authentication?->check($request, $this->db);
                 }
 

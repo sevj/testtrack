@@ -177,6 +177,21 @@ final class ServerTest extends TestCase
         self::assertCount(200, $this->db->all('contacts'));
     }
 
+    public function testTheVerifyCommandComparesWithTheRealApi(): void
+    {
+        $verify = static function (string ...$arguments): Process {
+            $process = new Process(self::command('verify', 'loopline', ...$arguments), env: self::environment() + ['LOOPLINE_URL' => self::URL.'/loopline']);
+            $process->run();
+
+            return $process;
+        };
+
+        self::assertSame(0, $verify('--yes')->getExitCode());
+        self::assertCount(1, $this->db->all('contacts'));
+        self::assertSame(2, $verify('--no-interaction')->getExitCode(), 'it does not write to the real API without a yes');
+        self::assertCount(1, $this->db->all('contacts'));
+    }
+
     public function testSecretsAreNotLogged(): void
     {
         $token = $this->token();

@@ -25,11 +25,14 @@ final readonly class SimulatedApi
     private Database $db;
     private Engine $engine;
 
-    public function __construct(ApiDefinition $definition)
+    /**
+     * @param bool $checkCredentials false answers calls without credentials too
+     */
+    public function __construct(ApiDefinition $definition, bool $checkCredentials = true)
     {
         $this->api = new Api('api', $definition);
         $this->db = new Database();
-        $this->engine = new Engine($this->api, $this->db);
+        $this->engine = new Engine($this->api, $this->db, $checkCredentials);
     }
 
     /**

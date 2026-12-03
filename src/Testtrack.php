@@ -6,8 +6,10 @@ namespace Testtrack;
 
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Testtrack\Screens\Screens;
 use Testtrack\Storage\Database;
+use Testtrack\Verify\RealApi;
 
 /**
  * The simulated APIs of a project, as its testtrack.php names them.
@@ -16,6 +18,9 @@ final class Testtrack
 {
     /** @var array<string, Api> */
     private array $apis = [];
+
+    /** @var array<string, RealApi> */
+    private array $real = [];
 
     public function __construct(private readonly string $directory)
     {
@@ -45,6 +50,24 @@ final class Testtrack
     }
 
     /**
+     * Where the real API is, for "testtrack verify": a sandbox or a test account, since the scenarios write to it.
+     *
+     * @param array<string, mixed>|\Closure(HttpClientInterface): array<string, mixed> $options HttpClient options (auth_bearer, headers…); a closure when a token must be asked first
+     */
+    public function real(string $name, string $url, array|\Closure $options = []): void
+    {
+        $this->get($name);
+        $this->real[$name] = new RealApi($url, $options);
+    }
+
+    public function realApi(string $name): RealApi
+    {
+        $real = $this->real[$this->get($name)->name] ?? null;
+
+        return null !== $real && '' !== $real->url ? $real : throw new \InvalidArgumentException(\sprintf('Where is the real %s? Call $testtrack->real(\'%s\', $url, $options) in testtrack.php, with a URL that is not empty.', $name, $name));
+    }
+
+    /**
      * @return list<string>
      */
     public function names(): array
@@ -68,7 +91,7 @@ final class Testtrack
     }
 
     /**
-     * The API is the first label of the host name (hubspot.localhost), else the first segment of the path.
+     * The API is the first label of the host name (loopline.localhost), else the first segment of the path.
      */
     public function handle(Request $request): Reply
     {

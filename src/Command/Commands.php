@@ -11,11 +11,14 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
+use Symfony\Component\HttpClient\HttpClient;
 use Symfony\Component\Process\PhpExecutableFinder;
 use Symfony\Component\Process\Process;
 use Testtrack\Fault\Fault;
+use Testtrack\Source;
 use Testtrack\Storage\Database;
 use Testtrack\Testtrack;
+use Testtrack\Verify\Verifier;
 
 /**
  * @internal
@@ -46,6 +49,12 @@ final readonly class Commands
             new Command('snapshot')->setDescription('Remember the records as they are now')->setDefinition([$name, $only])->setCode($this->snapshot(...)),
             new Command('diff')->setDescription('Show what changed since a snapshot')->setDefinition([$name, $only, new InputOption('exit-code', null, InputOption::VALUE_NONE, 'Exit with 1 when something changed')])->setCode($this->diff(...)),
             new Command('restore')->setDescription('Put the records back as a snapshot has them')->setDefinition([$name, $only])->setCode($this->restore(...)),
+            new Command('facts')->setDescription('Show how the rules of a definition are known, the questions to ask first')->setDefinition([$api])->setCode($this->facts(...)),
+            new Command('verify')->setDescription('Compare the simulated API with the real one, by running the scenarios on both')->setDefinition([
+                $api,
+                new InputArgument('scenario', InputArgument::OPTIONAL, 'Only this one'),
+                new InputOption('yes', 'y', InputOption::VALUE_NONE, 'Do not ask before calling the real API'),
+            ])->setCode($this->verify(...)),
             new Command('fail')->setDescription('Make the next calls fail')->setDefinition([
                 $api,
                 new InputArgument('fault', InputArgument::OPTIONAL, 'A 4xx or 5xx status, or: '.implode(', ', Fault::KINDS)),
@@ -179,6 +188,60 @@ final readonly class Commands
         $databases = array_filter($this->databases($input), static fn (Database $db): bool => isset($db->snapshots()[$name]));
 
         return [] !== $databases ? $databases : throw new \InvalidArgumentException(\sprintf('No snapshot "%s".', $name));
+    }
+
+    private function facts(InputInterface $input, OutputInterface $output): int
+    {
+        $facts = $this->testtrack()->get(self::text($input, 'api'))->facts;
+        foreach (Source::cases() as $source) {
+            foreach ($facts as $fact) {
+                if ($source === $fact->source) {
+                    $output->writeln(\sprintf('%-10s  %s%s', $source->value, $fact->rule, null === $fact->where ? '' : '  ('.$fact->where.')'), OutputInterface::OUTPUT_RAW);
+                }
+            }
+        }
+
+        return Command::SUCCESS;
+    }
+
+    private function verify(InputInterface $input, OutputInterface $output): int
+    {
+        if (!class_exists(HttpClient::class)) {
+            throw new \LogicException('Comparing with the real API takes symfony/http-client: composer require --dev symfony/http-client');
+        }
+
+        $testtrack = $this->testtrack();
+        $api = $testtrack->get(self::text($input, 'api'));
+        $real = $testtrack->realApi($api->name);
+        $only = self::text($input, 'scenario');
+        if ('' !== $only) {
+            $api->scenario($only);
+        }
+        $scenarios = '' === $only ? $api->scenarios() : [$only];
+        if ([] === $scenarios) {
+            throw new \InvalidArgumentException(\sprintf('%s has no scenario: call $api->addScenario() in its definition.', $api->name));
+        }
+
+        $io = new SymfonyStyle($input, $output);
+        if (!$input->getOption('yes') && !$io->confirm(\sprintf('Run %d scenario(s) on %s? They may create and change data there.', \count($scenarios), $real->url), false)) {
+            return Command::INVALID;
+        }
+
+        $client = $real->client();
+        $same = true;
+        foreach ($scenarios as $scenario) {
+            $result = Verifier::verify($api, $scenario, $client);
+            $same = $same && [] === $result->differences;
+            $output->writeln(\sprintf('%s  %s (%d calls)', [] === $result->differences ? 'same     ' : 'DIFFERENT', $scenario, $result->calls), OutputInterface::OUTPUT_RAW);
+            foreach ($result->differences as $difference) {
+                $output->writeln('  - '.$difference, OutputInterface::OUTPUT_RAW);
+            }
+            foreach ($result->leftovers as $leftover) {
+                $output->writeln('  ! left on the real API: '.$leftover, OutputInterface::OUTPUT_RAW);
+            }
+        }
+
+        return $same ? Command::SUCCESS : Command::FAILURE;
     }
 
     private function fail(InputInterface $input, OutputInterface $output): int

@@ -10,6 +10,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Testtrack\Auth\Authentication;
 use Testtrack\Fault\Fault;
 use Testtrack\Storage\Database;
+use Testtrack\Verify\Calls;
 
 /**
  * What a definition fills in.
@@ -28,6 +29,12 @@ final class Api
 
     /** @var array<string, \Closure(Database): void> */
     private array $seeds = [];
+
+    /** @var array<string, \Closure(Calls): void> */
+    private array $scenarios = [];
+
+    /** @var list<Fact> */
+    public private(set) array $facts = [];
 
     private ?ApiFormat $format = null;
 
@@ -93,6 +100,42 @@ final class Api
         $load = $this->seeds[$seed] ?? throw new \InvalidArgumentException(\sprintf('%s has no seed "%s". Known: %s.', $this->name, $seed, implode(', ', $this->seeds()) ?: 'none'));
         $db->useRules($this->resources);
         $db->transaction(static fn () => $load($db), origin: 'seed '.$seed);
+    }
+
+    /**
+     * Calls to make on the simulated API and on the real one, to compare their answers (testtrack verify).
+     *
+     * @param \Closure(Calls): void $calls
+     */
+    public function addScenario(string $name, \Closure $calls): void
+    {
+        $this->scenarios[$name] = $calls;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function scenarios(): array
+    {
+        return array_keys($this->scenarios);
+    }
+
+    /**
+     * @return \Closure(Calls): void
+     */
+    public function scenario(string $name): \Closure
+    {
+        return $this->scenarios[$name] ?? throw new \InvalidArgumentException(\sprintf('%s has no scenario "%s". Known: %s.', $this->name, $name, implode(', ', $this->scenarios()) ?: 'none'));
+    }
+
+    /**
+     * Says how a rule of the definition is known. The assumed ones are the questions to ask (testtrack facts).
+     *
+     * @param string|null $where a link, a file, a date, who said it
+     */
+    public function fact(Source $source, string $rule, ?string $where = null): void
+    {
+        $this->facts[] = new Fact($source, $rule, $where);
     }
 
     /**
