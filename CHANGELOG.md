@@ -14,3 +14,5 @@ All notable changes to this package are documented in this file. The format foll
 - `Testing\SimulatedApi`, to call a definition from a PHPUnit test without the server.
 - `testtrack verify`, which runs scenarios on the simulated API and on the real one, and `testtrack facts`, which lists
   how each rule of a definition is known.
+- `Bridge\TesttrackBundle`, which shows the screens in the Switchyard back office, marked "devmode". Needs
+  switchyard-kit 1.8.

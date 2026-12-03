@@ -55,6 +55,7 @@ final class BridgeTest extends TestCase
         self::assertSame(200, $page->getStatusCode());
         self::assertStringContainsString('a@example.com', $html);
         self::assertSame(1, substr_count($html, '<html'));
+        self::assertStringContainsString('devmode', $html);
         self::assertStringContainsString('href="/switchyard/testtrack/crm/compare"', $html);
         self::assertStringContainsString('action="/switchyard/testtrack/crm/delete"', $html);
         self::assertStringNotContainsString('/_testtrack', $html);

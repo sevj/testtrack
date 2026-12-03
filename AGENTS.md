@@ -34,6 +34,7 @@ Read the exit code of the command itself, never through a pipe.
 | `Screens`, `templates`, `public` | The screens under `/_testtrack`, drawn with switchyard-ui |
 | `Command` | `vendor/bin/testtrack` |
 | `Testing` | The same engine inside a PHPUnit test, on a database in memory |
+| `Bridge` | Optional: the screens as a product of the suite's back office |
 | `Verify` | The same calls on the simulated API and on the real one |
 
 - A call that is not covered answers 501 and says so: never guess an answer.

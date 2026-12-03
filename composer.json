@@ -40,7 +40,7 @@
         "friendsofphp/php-cs-fixer": "^3.95",
         "phpstan/phpstan": "^2.3",
         "phpunit/phpunit": "^12.4 || ^13.4",
-        "sevj/switchyard-kit": "^1.7",
+        "sevj/switchyard-kit": "dev-feature/development-products as 1.8.0",
         "symfony/framework-bundle": "^7.4 || ^8.0",
         "symfony/http-client": "^7.4 || ^8.0",
         "symfony/security-core": "^7.4 || ^8.0",

@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace Testtrack\Bridge;
 
 use Composer\InstalledVersions;
-use Switchyard\Kit\Product\ProductInterface;
+use Switchyard\Kit\Product\DevelopmentProductInterface;
 
 /**
  * @internal
  */
-final readonly class TesttrackProduct implements ProductInterface
+final readonly class TesttrackProduct implements DevelopmentProductInterface
 {
     public function id(): string
     {

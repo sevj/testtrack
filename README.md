@@ -101,7 +101,7 @@ docker compose run --rm php composer qa
 
 ## In the Switchyard back office
 
-Optional, for development: with `sevj/switchyard-kit`, `Testtrack\Bridge\TesttrackBundle` shows the same screens as a
+Optional, for development: with `sevj/switchyard-kit` 1.8, `Testtrack\Bridge\TesttrackBundle` shows the same screens as a
 product of the suite, under `/switchyard/testtrack`. The simulated APIs stay in their own process; the bundle asks it for
 the pages.
 
