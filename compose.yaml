@@ -1,0 +1,18 @@
+services:
+  php:
+    build: docker/php
+    image: testtrack-php
+    cpus: 2
+    volumes:
+      - .:/app
+      - vendor:/app/vendor
+      - cache:/cache
+      - composer-cache:/tmp/composer
+    environment:
+      TZ: UTC
+      TMPDIR: /cache/tmp
+
+volumes:
+  vendor:
+  cache:
+  composer-cache:

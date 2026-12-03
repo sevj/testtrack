@@ -1,0 +1,31 @@
+{
+    "name": "sevj/testtrack",
+    "description": "Plays the APIs an application calls, in development and in tests, and remembers what it is sent.",
+    "type": "library",
+    "license": "MIT",
+    "keywords": ["mock", "api", "simulator", "testing", "dev"],
+    "require": {
+        "php": "^8.4",
+        "ext-pdo_sqlite": "*",
+        "symfony/console": "^7.4 || ^8.0",
+        "symfony/http-foundation": "^7.4 || ^8.0",
+        "symfony/process": "^7.4 || ^8.0"
+    },
+    "require-dev": {
+        "friendsofphp/php-cs-fixer": "^3.95",
+        "phpstan/phpstan": "^2.3",
+        "phpunit/phpunit": "^12.4 || ^13.4",
+        "symfony/http-client": "^7.4 || ^8.0"
+    },
+    "bin": ["bin/testtrack"],
+    "autoload": { "psr-4": { "Testtrack\\": "src/" } },
+    "autoload-dev": { "psr-4": { "Testtrack\\Tests\\": "tests/" } },
+    "config": { "sort-packages": true },
+    "scripts": {
+        "test": "phpunit",
+        "stan": "phpstan analyse --no-progress",
+        "cs": "php-cs-fixer fix --dry-run --diff",
+        "cs-fix": "php-cs-fixer fix",
+        "qa": ["@cs", "@stan", "@test"]
+    }
+}
