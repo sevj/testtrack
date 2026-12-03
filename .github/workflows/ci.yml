@@ -1,0 +1,12 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  ci:
+    uses: sevj/switchyard/.github/workflows/php-package.yml@main
+    with:
+      qa-scripts: cs stan
