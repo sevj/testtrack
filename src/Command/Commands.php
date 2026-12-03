@@ -79,7 +79,8 @@ final readonly class Commands
         }
         $output->writeln(\sprintf('screens  http://localhost:%s/_testtrack', $port));
 
-        $process = new Process([new PhpExecutableFinder()->find() ?: 'php', '-S', $host.':'.$port, \dirname(__DIR__).'/server.php'], env: [
+        // A warning of a library, printed in an answer, would break its JSON: it goes to the log (serve -v).
+        $process = new Process([new PhpExecutableFinder()->find() ?: 'php', '-d', 'display_errors=0', '-d', 'log_errors=1', '-S', $host.':'.$port, \dirname(__DIR__).'/server.php'], env: [
             'PHP_CLI_SERVER_WORKERS' => $workers,
             'TESTTRACK_AUTOLOAD' => $this->autoload,
             'TESTTRACK_CONFIG' => $this->config,

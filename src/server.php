@@ -3,12 +3,21 @@
 declare(strict_types=1);
 
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Testtrack\Testtrack;
 
 // The script PHP's built-in server runs for each request: see ServeCommand.
 require (string) getenv('TESTTRACK_AUTOLOAD');
 
-$reply = Testtrack::load((string) getenv('TESTTRACK_CONFIG'), (string) getenv('TESTTRACK_DIR'))->handle(Request::createFromGlobals());
+try {
+    $reply = Testtrack::load((string) getenv('TESTTRACK_CONFIG'), (string) getenv('TESTTRACK_DIR'))->handle(Request::createFromGlobals());
+} catch (Throwable $e) {
+    // A mistake in testtrack.php or in a definition: errors are not displayed, so it is said here.
+    error_log((string) $e);
+    new Response('Testtrack failed: '.$e->getMessage().' ('.$e->getFile().':'.$e->getLine().')', 500, ['Content-Type' => 'text/plain; charset=UTF-8'])->send();
+
+    return;
+}
 $response = $reply->response;
 
 if ($reply->delay > 0) {
