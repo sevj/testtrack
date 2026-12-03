@@ -2,10 +2,10 @@
 
 {% macro request(request) %}{% set parts = request|split(' ', 2) %}{{ _self.method(parts[0]) }} <span class="tt-path">{{ parts[1] }}</span>{% endmacro %}
 
-{% macro status(call) %}{% if call.status is null %}<span class="sy-badge running">…</span>{% elseif not call.simulated %}<span class="sy-badge warning">NOT SIMULATED</span>{% else %}<span class="sy-badge {{ call.status < 400 ? 'ok' : 'bad' }}">{{ call.status }}</span>{% endif %}{% endmacro %}
+{% macro status(call) %}{% if call.status is null %}<span class="sy-badge running">…</span>{% elseif not call.simulated %}<span class="sy-badge warning">{{ t('not_simulated')|upper }}</span>{% else %}<span class="sy-badge {{ call.status < 400 ? 'ok' : 'bad' }}">{{ call.status }}</span>{% endif %}{% endmacro %}
 
 {% macro fields(fields) %}{% for change in fields %}<div class="tt-ch"><b>{{ change.field }}</b>{% if change.before is not null %}<del>{{ change.before }}</del>{% endif %}{% if change.after is not null %}<ins>{{ change.after }}</ins>{% endif %}</div>{% endfor %}{% endmacro %}
 
-{% macro origin(change, base) %}{% if change is null %}—{% elseif change.call is not null %}<a href="{{ base }}/calls?call={{ change.call }}">call #{{ change.call }}</a>{% else %}{{ change.origin ?? '—' }}{% endif %}{% endmacro %}
+{% macro origin(change, base) %}{% if change is null %}—{% elseif change.call is not null %}<a href="{{ base }}/calls?call={{ change.call }}">{{ t('origin.call', {'%id%': change.call}) }}</a>{% else %}{{ change.origin|origin }}{% endif %}{% endmacro %}
 
-{% macro snapshot(base) %}<form class="tt-inline" method="post" action="{{ base }}/snapshot"><input class="tt-in" name="name" required placeholder="before import" aria-label="Name of the snapshot"><button class="sy-btn pri">Take a snapshot</button></form>{% endmacro %}
+{% macro snapshot(base) %}<form class="tt-inline" method="post" action="{{ base }}/snapshot"><input class="tt-in" name="name" required placeholder="{{ t('snapshot.example') }}" aria-label="{{ t('snapshot.name') }}"><button class="sy-btn pri">{{ t('snapshot.take') }}</button></form>{% endmacro %}

@@ -1,48 +1,48 @@
 {% extends layout %}
 {% import 'macros.html.twig' as ui %}
-{% block search %}Filter these records{% endblock %}
+{% block search %}{{ t('data.search') }}{% endblock %}
 {% block body %}
 <div class="sy-head">
-<div><h1>Data</h1><div class="sub">what {{ api.name }} holds now · {{ records_count }} record{{ records_count == 1 ? '' : 's' }}</div></div>
+<div><h1>{{ t('nav.data') }}</h1><div class="sub">{{ t('data.sub', {'%api%': api.name, '%count%': records_count}) }}</div></div>
 <div class="sy-actions">
-{% for seed in api.seeds %}<form class="tt-inline" method="post" action="{{ base }}/seed"><input type="hidden" name="name" value="{{ seed }}"><button class="sy-btn">Load {{ seed }}</button></form>{% endfor %}
-<form class="tt-inline" method="post" action="{{ base }}/reset" data-confirm="Reset {{ api.name }}?" data-confirm-text="Its records, calls, tokens and faults are deleted. The snapshots stay." data-confirm-action="Reset"><button class="sy-btn dng">Reset</button></form>
+{% for seed in api.seeds %}<form class="tt-inline" method="post" action="{{ base }}/seed"><input type="hidden" name="name" value="{{ seed }}"><button class="sy-btn">{{ t('data.load', {'%seed%': seed}) }}</button></form>{% endfor %}
+<form class="tt-inline" method="post" action="{{ base }}/reset" data-confirm="{{ t('data.reset_confirm', {'%api%': api.name}) }}" data-confirm-text="{{ t('data.reset_text') }}" data-confirm-action="{{ t('data.reset') }}" data-confirm-cancel="{{ t('cancel') }}"><button class="sy-btn dng">{{ t('data.reset') }}</button></form>
 {{ ui.snapshot(base) }}
 </div>
 </div>
 <div class="sy-split">
 <section class="sy-panel">
-<nav class="sy-tabs" aria-label="Resources">{% for name, count in counts %}<a href="{{ base }}/data?resource={{ name|url_encode }}"{% if name == resource %} aria-current="page" style="color:var(--sy-text-strong);box-shadow:inset 0 -2px 0 var(--sy-accent)"{% endif %}>{{ name }} <span class="sy-mu">{{ count }}</span></a>{% endfor %}
-<a class="sy-btn sm" style="margin-left:auto;height:28px" href="{{ base }}/data?resource={{ resource|url_encode }}&amp;mode=add">Add a record</a></nav>
-{% if records is empty %}<div class="sy-empty">No record in {{ resource }} yet.</div>{% else %}
+<nav class="sy-tabs" aria-label="{{ t('data.resources') }}">{% for name, count in counts %}<a href="{{ base }}/data?resource={{ name|url_encode }}"{% if name == resource %} aria-current="page" style="color:var(--sy-text-strong);box-shadow:inset 0 -2px 0 var(--sy-accent)"{% endif %}>{{ name }} <span class="sy-mu">{{ count }}</span></a>{% endfor %}
+<a class="sy-btn sm" style="margin-left:auto;height:28px" href="{{ base }}/data?resource={{ resource|url_encode }}&amp;mode=add">{{ t('data.add') }}</a></nav>
+{% if records is empty %}<div class="sy-empty">{{ t('data.empty', {'%resource%': resource}) }}</div>{% else %}
 <div class="sy-table-wrap"><div class="sy-table" role="table" style="--cols:minmax(80px,auto) repeat({{ columns|length }},minmax(100px,1fr)) minmax(120px,auto)">
-<div class="sy-tr head" role="row"><span role="columnheader">Id</span>{% for column in columns %}<span role="columnheader">{{ column }}</span>{% endfor %}<span role="columnheader">Last change</span></div>
+<div class="sy-tr head" role="row"><span role="columnheader">{{ t('data.col.id') }}</span>{% for column in columns %}<span role="columnheader">{{ column }}</span>{% endfor %}<span role="columnheader">{{ t('data.col.last') }}</span></div>
 {% for item in records %}{% set change = last[item.id] ?? null %}
 <a class="sy-tr{{ record and record.id == item.id ? ' tt-sel' }}" role="row" href="{{ base }}/data?resource={{ resource|url_encode }}&amp;record={{ item.id|url_encode }}" data-search-text="{{ item.id }} {{ item.fields|text }}">
 <span role="cell">{{ item.id }}</span>{% for column in columns %}<span role="cell" class="wrap"><span class="sy-cell-label">{{ column }}</span>{{ item.fields[column] is defined ? item.fields[column]|text : '—' }}</span>{% endfor %}
-<span role="cell" class="cell-stack"><span>{{ change is null ? '—' : (change.call is not null ? 'call #' ~ change.call : change.origin) }}</span><small>{{ item.updatedAt|date('H:i:s') }}</small></span></a>
+<span role="cell" class="cell-stack"><span>{{ change is null ? '—' : (change.call is not null ? t('origin.call', {'%id%': change.call}) : change.origin|origin) }}</span><small>{{ item.updatedAt|date('H:i:s') }}</small></span></a>
 {% endfor %}
 </div></div>
-<div class="sy-foot"><span>{{ records|length }} of {{ counts[resource] }} · newest first · times in UTC</span></div>{% endif %}
+<div class="sy-foot"><span>{{ t('data.foot', {'%shown%': records|length, '%total%': counts[resource]}) }}</span></div>{% endif %}
 </section>
 <div>
 {% if mode in ['add', 'edit'] %}
-<section class="sy-panel"><div class="sy-ph"><h2>{{ record ? resource ~ ' / ' ~ record.id : 'New record in ' ~ resource }}</h2></div>
+<section class="sy-panel"><div class="sy-ph"><h2>{{ record ? resource ~ ' / ' ~ record.id : t('data.new', {'%resource%': resource}) }}</h2></div>
 <form class="tt-form" method="post" action="{{ base }}/save">
 {% if error %}<div class="sy-notice bad" style="margin:0" role="alert">{{ error }}</div>{% endif %}
 <input type="hidden" name="resource" value="{{ resource }}"><input type="hidden" name="record" value="{{ record ? record.id }}">
-<textarea class="tt-json" name="json" aria-label="Fields, as JSON" spellcheck="false">{{ json }}</textarea>
-<label><input type="checkbox" name="unchecked"> Skip the API's checks, to prepare a broken state</label>
-<div class="tt-inline"><button class="sy-btn pri">Save</button><a class="sy-btn" href="{{ base }}/data?resource={{ resource|url_encode }}{{ record ? '&record=' ~ record.id|url_encode }}">Cancel</a></div>
+<textarea class="tt-json" name="json" aria-label="{{ t('data.json') }}" spellcheck="false">{{ json }}</textarea>
+<label><input type="checkbox" name="unchecked"> {{ t('data.unchecked') }}</label>
+<div class="tt-inline"><button class="sy-btn pri">{{ t('data.save') }}</button><a class="sy-btn" href="{{ base }}/data?resource={{ resource|url_encode }}{{ record ? '&record=' ~ record.id|url_encode }}">{{ t('cancel') }}</a></div>
 </form></section>
 {% elseif record %}
-<section class="sy-panel"><div class="sy-ph"><h2>{{ resource }} / {{ record.id }}</h2><span class="sy-actions"><a class="sy-btn sm" href="{{ base }}/data?resource={{ resource|url_encode }}&amp;record={{ record.id|url_encode }}&amp;mode=edit">Edit</a>
-<form class="tt-inline" method="post" action="{{ base }}/delete" data-confirm="Delete this record?" data-confirm-what="{{ resource }} / {{ record.id }}" data-confirm-action="Delete"><input type="hidden" name="resource" value="{{ resource }}"><input type="hidden" name="record" value="{{ record.id }}"><button class="sy-btn sm dng">Delete</button></form></span></div>
+<section class="sy-panel"><div class="sy-ph"><h2>{{ resource }} / {{ record.id }}</h2><span class="sy-actions"><a class="sy-btn sm" href="{{ base }}/data?resource={{ resource|url_encode }}&amp;record={{ record.id|url_encode }}&amp;mode=edit">{{ t('data.edit') }}</a>
+<form class="tt-inline" method="post" action="{{ base }}/delete" data-confirm="{{ t('data.delete_confirm') }}" data-confirm-what="{{ resource }} / {{ record.id }}" data-confirm-action="{{ t('data.delete') }}" data-confirm-cancel="{{ t('cancel') }}"><input type="hidden" name="resource" value="{{ resource }}"><input type="hidden" name="record" value="{{ record.id }}"><button class="sy-btn sm dng">{{ t('data.delete') }}</button></form></span></div>
 <pre class="sy-code">{{ json(json) }}</pre>
-<div class="sy-facts"><span>created <b>{{ record.createdAt|date('H:i:s') }}</b></span><span>updated <b>{{ record.updatedAt|date('H:i:s') }}</b></span></div></section>
-<section class="sy-panel"><div class="sy-ph"><h2>History</h2><span class="sub">{{ history|length }} change{{ history|length == 1 ? '' : 's' }}</span></div>
-<div class="tt-hist">{% for change in history %}<div><span class="sy-mu">{{ change.at|time }}</span><div>{{ change.before is null ? 'added' : (change.after is null ? 'deleted' : 'changed') }} · {{ ui.origin(change, base) }}{% if change.before is not null and change.after is not null %}{{ ui.fields(change.fields) }}{% endif %}</div></div>{% endfor %}</div></section>
-{% else %}<section class="sy-panel"><div class="sy-empty">Choose a record to see its fields and its history.</div></section>{% endif %}
+<div class="sy-facts"><span>{{ t('data.created') }} <b>{{ record.createdAt|date('H:i:s') }}</b></span><span>{{ t('data.updated') }} <b>{{ record.updatedAt|date('H:i:s') }}</b></span></div></section>
+<section class="sy-panel"><div class="sy-ph"><h2>{{ t('data.history') }}</h2><span class="sub">{{ t('data.changes', {'%count%': history|length}) }}</span></div>
+<div class="tt-hist">{% for change in history %}<div><span class="sy-mu">{{ change.at|time }}</span><div>{{ t('change.' ~ (change.before is null ? 'added' : (change.after is null ? 'deleted' : 'changed'))) }} · {{ ui.origin(change, base) }}{% if change.before is not null and change.after is not null %}{{ ui.fields(change.fields) }}{% endif %}</div></div>{% endfor %}</div></section>
+{% else %}<section class="sy-panel"><div class="sy-empty">{{ t('data.choose') }}</div></section>{% endif %}
 </div>
 </div>
 {% endblock %}

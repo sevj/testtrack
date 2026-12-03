@@ -37,6 +37,7 @@ Read the exit code of the command itself, never through a pipe.
 | `Bridge` | Optional: the screens as a product of the suite's back office |
 | `Verify` | The same calls on the simulated API and on the real one |
 
+- Every visible text of the screens is in `translations/`, in English and in French.
 - A call that is not covered answers 501 and says so: never guess an answer.
 - Credentials and tokens are never written to the call log.
 - `verify` compares shapes, never values: its report must be safe to share.

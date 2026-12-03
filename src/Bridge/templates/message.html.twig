@@ -2,4 +2,4 @@
 {% block head %}<link rel="icon" type="image/svg+xml" href="{{ sy_asset('testtrack', 'favicon.svg') }}">{% endblock %}
 {% block title %}Testtrack{% endblock %}
 {% block crumbs %}<span class="here">testtrack</span>{% endblock %}
-{% block body %}<div class="sy-notice bad" role="alert">{{ message }}</div>{% endblock %}
+{% block body %}<div class="sy-notice bad" role="alert">{{ message|trans(parameters, 'testtrack') }}</div>{% endblock %}

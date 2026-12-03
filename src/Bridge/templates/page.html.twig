@@ -1,7 +1,7 @@
 {% extends '@SwitchyardKit/shell.html.twig' %}
 {% block head %}<link rel="icon" type="image/svg+xml" href="{{ sy_asset('testtrack', 'favicon.svg') }}">{% endblock %}
-{% block title %}{{ page|capitalize }} · {{ api }}{% endblock %}
+{% block title %}{{ ('nav.' ~ page)|trans({}, 'testtrack') }} · {{ api }}{% endblock %}
 {% block stylesheets %}<link rel="stylesheet" href="{{ sy_asset('testtrack', 'testtrack.css') }}">{% endblock %}
 {% block side_header %}<label class="tt-api"><span class="sy-sr">API</span><select onchange="location.href=this.value">{% for name in apis %}<option value="{{ path('testtrack_page', {api: name, page: page}) }}"{{ name == api ? ' selected' }}>{{ name }}</option>{% endfor %}</select></label>{% endblock %}
-{% block crumbs %}<a href="{{ path('testtrack_page', {api: api, page: 'data'}) }}">{{ api }}</a> <span class="slash">/</span> <span class="here">{{ page }}</span>{% endblock %}
+{% block crumbs %}<a href="{{ path('testtrack_page', {api: api, page: 'data'}) }}">{{ api }}</a> <span class="slash">/</span> <span class="here">{{ ('nav.' ~ page)|trans({}, 'testtrack')|lower }}</span>{% endblock %}
 {% block body %}<div{{ read_only ? ' class="tt-readonly"' }}>{{ html|raw }}</div>{% endblock %}

@@ -41,12 +41,14 @@ final readonly class Screens
 
     private string $prefix;
     private bool $embedded;
+    private Messages $messages;
 
     public function __construct(private Testtrack $testtrack, Request $request)
     {
         $base = (string) $request->headers->get(self::EMBED);
         $this->embedded = 1 === preg_match('#^(/[\w.-]+)+$#D', $base);
         $this->prefix = $this->embedded ? $base : self::PREFIX;
+        $this->messages = Messages::for($request);
     }
 
     public function handle(Request $request): Response
@@ -58,10 +60,10 @@ final readonly class Screens
 
         $names = $this->testtrack->names();
         if ([] === $names) {
-            return new Response('testtrack.php names no API.', 404, ['Content-Type' => 'text/plain']);
+            return $this->error('no_api', 404);
         }
         if (!\in_array($path[0], $names, true)) {
-            return '' === $path[0] ? new RedirectResponse($this->prefix.'/'.$names[0].'/data') : new Response('No such API.', 404, ['Content-Type' => 'text/plain']);
+            return '' === $path[0] ? new RedirectResponse($this->prefix.'/'.$names[0].'/data') : $this->error('unknown_api', 404);
         }
 
         $api = $this->testtrack->get($path[0]);
@@ -70,7 +72,7 @@ final readonly class Screens
         $page = $path[1] ?? 'data';
 
         if ($request->isMethod('POST')) {
-            return SameOrigin::check($request) ? $this->act($page, $request, $api, $db) : new Response('Refused: sent from another site.', 403, ['Content-Type' => 'text/plain']);
+            return SameOrigin::check($request) ? $this->act($page, $request, $api, $db) : $this->error('other_site', 403);
         }
 
         return match ($page) {
@@ -78,7 +80,7 @@ final readonly class Screens
             'compare' => $this->compare($request, $api, $db),
             'calls' => $this->calls($request, $api, $db),
             'faults' => $this->page('faults', $api, $db, ['kinds' => Fault::KINDS, 'routes' => array_map(static fn (Route $route): string => $route->name(), $api->routes())]),
-            default => new Response('No such page.', 404, ['Content-Type' => 'text/plain']),
+            default => $this->error('unknown_page', 404),
         };
     }
 
@@ -177,20 +179,20 @@ final readonly class Screens
             }
         } catch (ApiError|\JsonException|\InvalidArgumentException $e) {
             if ('save' === $action) {
-                return $this->data($request, $api, $db, ['error' => $e->getMessage(), 'json' => self::text($request, 'json'), 'mode' => '' === $id ? 'add' : 'edit'], 422);
+                return $this->data($request, $api, $db, ['error' => $e instanceof \JsonException ? $this->messages->get('error.json') : $e->getMessage(), 'json' => self::text($request, 'json'), 'mode' => '' === $id ? 'add' : 'edit'], 422);
             }
 
             return new Response($e->getMessage(), 422, ['Content-Type' => 'text/plain']);
         }
 
-        return new Response('No such action.', 404, ['Content-Type' => 'text/plain']);
+        return $this->error('unknown_action', 404);
     }
 
     private function save(Database $db, string $resource, string $id, string $json, bool $unchecked): Record
     {
         $fields = json_decode($json, true, flags: \JSON_THROW_ON_ERROR);
         if (!\is_array($fields) || ([] !== $fields && array_is_list($fields))) {
-            throw new \InvalidArgumentException('A record is a JSON object.');
+            throw new \InvalidArgumentException($this->messages->get('error.object'));
         }
         /** @var array<string, mixed> $fields */
 
@@ -224,6 +226,8 @@ final readonly class Screens
         $twig = new Environment(new FilesystemLoader(\dirname(__DIR__, 2).'/templates'), ['strict_variables' => true]);
         $twig->addFunction(new TwigFunction('icon', fn (string $name): string => \sprintf('<svg class="sy-icon sm" aria-hidden="true"><use href="%s/assets/%sicons.svg#%s"></use></svg>', $this->prefix, $this->embedded ? 'ui/' : '', $name), ['is_safe' => ['html']]));
         $twig->addFunction(new TwigFunction('json', Format::json(...), ['is_safe' => ['html']]));
+        $twig->addFunction(new TwigFunction('t', $this->messages->get(...)));
+        $twig->addFilter(new TwigFilter('origin', $this->messages->origin(...)));
         $twig->addFilter(new TwigFilter('text', FieldChange::text(...)));
         $twig->addFilter(new TwigFilter('pretty', self::prettyBody(...)));
         $twig->addFilter(new TwigFilter('time', static fn (string $at): string => new \DateTimeImmutable($at)->format('H:i:s')));
@@ -236,6 +240,7 @@ final readonly class Screens
         ];
         $html = $twig->render($page.'.html.twig', $context + [
             'layout' => $this->embedded ? 'embedded.html.twig' : 'layout.html.twig',
+            'locale' => $this->messages->locale,
             'page' => $page,
             'api' => $api,
             'definition' => $api->definition::class,
@@ -252,6 +257,11 @@ final readonly class Screens
         return $this->embedded
             ? new JsonResponse(['page' => $page, 'api' => $api->name, 'apis' => $this->testtrack->names(), 'counts' => $counts, 'html' => $html], $status)
             : new Response($html, $status);
+    }
+
+    private function error(string $key, int $status): Response
+    {
+        return new Response($this->messages->get('error.'.$key), $status, ['Content-Type' => 'text/plain; charset=UTF-8']);
     }
 
     private static function asset(string $file): Response

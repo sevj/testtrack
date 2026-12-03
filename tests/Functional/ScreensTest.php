@@ -7,6 +7,7 @@ namespace Testtrack\Tests\Functional;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Testtrack\Screens\Messages;
 use Testtrack\Tests\Api\CrmApi;
 use Testtrack\Tests\Api\LooplineApi;
 use Testtrack\Testtrack;
@@ -74,6 +75,35 @@ final class ScreensTest extends TestCase
         $page = $this->get('crm/calls?call=1');
         self::assertStringContainsString('Call #1', $page);
         self::assertStringContainsString('1 call not simulated', $page);
+    }
+
+    public function testTheScreensSpeakTheLanguageOfTheBrowser(): void
+    {
+        $this->post('crm/save', ['resource' => 'people', 'json' => '{"Email":"a@example.com"}']);
+        foreach (['data?resource=people&record=1001' => 'à la main', 'compare' => 'Aucun snapshot', 'calls' => 'Aucun appel reçu', 'faults' => 'trop de requêtes (429)'] as $page => $text) {
+            $html = (string) $this->send('GET', 'crm/'.$page, server: ['HTTP_ACCEPT_LANGUAGE' => 'fr-FR,fr;q=0.9,en;q=0.5'])->getContent();
+            self::assertStringContainsString('<html lang="fr">', $html);
+            self::assertStringContainsString($text, $html);
+        }
+    }
+
+    public function testBothLanguagesHaveTheSameTexts(): void
+    {
+        $texts = array_map(static function (string $locale): array {
+            $messages = require Messages::directory().'/testtrack.'.$locale.'.php';
+            self::assertIsArray($messages);
+
+            return $messages;
+        }, Messages::LOCALES);
+        $shape = static fn (array $messages): array => array_map(static function (mixed $message): array {
+            self::assertIsString($message);
+            preg_match_all('/%\w+%/', substr((string) strrchr('|'.$message, '|'), 1), $parameters);
+            sort($parameters[0]);
+
+            return [substr_count($message, '|'), $parameters[0]];
+        }, $messages);
+
+        self::assertSame($shape($texts[0]), $shape($texts[1]));
     }
 
     public function testAnotherSiteCannotSendAForm(): void

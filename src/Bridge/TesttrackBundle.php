@@ -8,6 +8,7 @@ use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
+use Testtrack\Screens\Messages;
 
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
 
@@ -34,6 +35,7 @@ final class TesttrackBundle extends AbstractBundle
 
     public function prependExtension(ContainerConfigurator $container, ContainerBuilder $builder): void
     {
+        $builder->prependExtensionConfig('framework', ['translator' => ['paths' => [Messages::directory()]]]);
         $builder->prependExtensionConfig('switchyard_ui', [
             'route_prefixes' => ['testtrack_'],
             'asset_packages' => ['testtrack' => \dirname(__DIR__, 2).'/public'],

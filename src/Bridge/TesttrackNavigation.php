@@ -17,10 +17,10 @@ use Switchyard\Kit\Navigation\Tone;
 final class TesttrackNavigation implements NavigationProviderInterface
 {
     private const array PAGES = [
-        'data' => ['Data', 'table', null],
-        'compare' => ['Compare', 'swap', null],
-        'calls' => ['Calls', 'list', Tone::Warning],
-        'faults' => ['Faults', 'alert', Tone::Bad],
+        'data' => ['table', null],
+        'compare' => ['swap', null],
+        'calls' => ['list', Tone::Warning],
+        'faults' => ['alert', Tone::Bad],
     ];
 
     private ?string $api = null;
@@ -55,12 +55,13 @@ final class TesttrackNavigation implements NavigationProviderInterface
         }
 
         $items = [];
-        foreach (self::PAGES as $page => [$label, $icon, $tone]) {
+        foreach (self::PAGES as $page => [$icon, $tone]) {
             $items[] = new NavItem(
-                $label,
+                'nav.'.$page,
                 'testtrack_page',
                 ['api' => $this->api, 'page' => $page],
                 $icon,
+                domain: 'testtrack',
                 active: static fn (string $route, array $parameters): bool => $page === ($parameters['page'] ?? null),
                 counter: $this->counts[$page] ?? null,
                 counterTone: $tone,

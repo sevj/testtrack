@@ -1,20 +1,20 @@
 {% extends layout %}
 {% import 'macros.html.twig' as ui %}
-{% block search %}Filter by path, status or fault{% endblock %}
+{% block search %}{{ t('calls.search') }}{% endblock %}
 {% block body %}
-<div class="sy-head"><div><h1>Calls</h1><div class="sub">the last {{ calls|length }} · newest first · times in UTC</div></div></div>
-{% if missing_count %}<div class="sy-notice warning">{{ icon('alert') }}<div><b>{{ missing_count }} call{{ missing_count == 1 ? '' : 's' }} not simulated.</b> Add what they need to <code>{{ definition }}</code>.</div></div>{% endif %}
+<div class="sy-head"><div><h1>{{ t('nav.calls') }}</h1><div class="sub">{{ t('calls.sub', {'%count%': calls|length}) }}</div></div></div>
+{% if missing_count %}<div class="sy-notice warning">{{ icon('alert') }}<div><b>{{ t('calls.missing', {'%count%': missing_count}) }}</b> {{ t('calls.missing_hint') }} <code>{{ definition }}</code>.</div></div>{% endif %}
 <div class="sy-split">
-<section class="sy-panel">{% if calls is empty %}<div class="sy-empty">No call received yet. Point the application to http://{{ api.name }}.localhost:8100 or http://localhost:8100/{{ api.name }}.</div>{% else %}
-<div class="sy-table-wrap"><div class="sy-table" role="table" style="--cols:70px minmax(0,1fr) 130px 80px">
-<div class="sy-tr head" role="row"><span role="columnheader">Call</span><span role="columnheader">Request</span><span role="columnheader">Answer</span><span role="columnheader">Changes</span></div>
-{% for item in calls %}<a class="sy-tr{{ call and call.id == item.id ? ' tt-sel' }}" role="row" href="{{ base }}/calls?call={{ item.id }}" data-search-text="{{ item.method }} {{ item.path }} {{ item.status }} {{ item.fault }} {{ item.simulated ? '' : 'not simulated' }}"><span role="cell" class="cell-stack"><span>#{{ item.id }}</span><small>{{ item.at|time }}</small></span><span role="cell" class="wrap"><span>{{ ui.request(item.method ~ ' ' ~ item.path) }}</span></span><span role="cell" class="cell-stack">{{ ui.status(item) }}{% if item.fault %}<small>{{ item.fault }}</small>{% endif %}</span><span role="cell">{{ item.changes ?: '—' }}</span></a>{% endfor %}
+<section class="sy-panel">{% if calls is empty %}<div class="sy-empty">{{ t('calls.empty', {'%host%': 'http://' ~ api.name ~ '.localhost:8100', '%path%': 'http://localhost:8100/' ~ api.name}) }}</div>{% else %}
+<div class="sy-table-wrap"><div class="sy-table" role="table" style="--cols:70px minmax(0,1fr) 130px 110px">
+<div class="sy-tr head" role="row"><span role="columnheader">{{ t('calls.col.call') }}</span><span role="columnheader">{{ t('calls.col.request') }}</span><span role="columnheader">{{ t('calls.col.answer') }}</span><span role="columnheader">{{ t('calls.col.changes') }}</span></div>
+{% for item in calls %}<a class="sy-tr{{ call and call.id == item.id ? ' tt-sel' }}" role="row" href="{{ base }}/calls?call={{ item.id }}" data-search-text="{{ item.method }} {{ item.path }} {{ item.status }} {{ item.fault }} {{ item.simulated ? '' : t('not_simulated') }}"><span role="cell" class="cell-stack"><span>#{{ item.id }}</span><small>{{ item.at|time }}</small></span><span role="cell" class="wrap"><span>{{ ui.request(item.method ~ ' ' ~ item.path) }}</span></span><span role="cell" class="cell-stack">{{ ui.status(item) }}{% if item.fault %}<small>{{ item.fault }}</small>{% endif %}</span><span role="cell">{{ item.changes ?: '—' }}</span></a>{% endfor %}
 </div></div>{% endif %}</section>
 <div>{% if call %}
-<section class="sy-panel"><div class="sy-ph"><h2>Call #{{ call.id }}</h2><span class="sub">{{ call.at|time }}</span></div>
-<div class="sy-facts" style="border-top:0"><span>{{ ui.request(call.method ~ ' ' ~ call.path) }}</span><span>{{ ui.status(call) }}</span>{% if call.fault %}<span>fault <b>{{ call.fault }}</b></span>{% endif %}</div></section>
-{% for title, body in {Request: call.request, Answer: call.response} %}<section class="sy-panel"><div class="sy-ph"><h2>{{ title }}</h2></div>{% if body %}<pre class="sy-code">{{ json(body|pretty) }}</pre>{% else %}<div class="sy-empty">Empty body</div>{% endif %}</section>{% endfor %}
-<section class="sy-panel"><div class="sy-ph"><h2>Changes</h2><span class="sub">{{ changes|length }}</span></div>{% if changes %}<div class="tt-hist">{% for change in changes %}<div><span class="sy-mu">{{ change.before is null ? 'added' : (change.after is null ? 'deleted' : 'changed') }}</span><div><a href="{{ base }}/data?resource={{ change.resource|url_encode }}&amp;record={{ change.record|url_encode }}">{{ change.resource }} / {{ change.record }}</a>{{ ui.fields(change.fields) }}</div></div>{% endfor %}</div>{% else %}<div class="sy-empty">It changed nothing.</div>{% endif %}</section>
-{% else %}<section class="sy-panel"><div class="sy-empty">Choose a call to see its bodies and what it changed.</div></section>{% endif %}</div>
+<section class="sy-panel"><div class="sy-ph"><h2>{{ t('calls.call', {'%id%': call.id}) }}</h2><span class="sub">{{ call.at|time }}</span></div>
+<div class="sy-facts" style="border-top:0"><span>{{ ui.request(call.method ~ ' ' ~ call.path) }}</span><span>{{ ui.status(call) }}</span>{% if call.fault %}<span>{{ t('calls.fault') }} <b>{{ call.fault }}</b></span>{% endif %}</div></section>
+{% for title, body in {request: call.request, answer: call.response} %}<section class="sy-panel"><div class="sy-ph"><h2>{{ t('calls.col.' ~ title) }}</h2></div>{% if body %}<pre class="sy-code">{{ json(body|pretty) }}</pre>{% else %}<div class="sy-empty">{{ t('calls.no_body') }}</div>{% endif %}</section>{% endfor %}
+<section class="sy-panel"><div class="sy-ph"><h2>{{ t('calls.col.changes') }}</h2><span class="sub">{{ changes|length }}</span></div>{% if changes %}<div class="tt-hist">{% for change in changes %}<div><span class="sy-mu">{{ t('change.' ~ (change.before is null ? 'added' : (change.after is null ? 'deleted' : 'changed'))) }}</span><div><a href="{{ base }}/data?resource={{ change.resource|url_encode }}&amp;record={{ change.record|url_encode }}">{{ change.resource }} / {{ change.record }}</a>{{ ui.fields(change.fields) }}</div></div>{% endfor %}</div>{% else %}<div class="sy-empty">{{ t('calls.nothing') }}</div>{% endif %}</section>
+{% else %}<section class="sy-panel"><div class="sy-empty">{{ t('calls.choose') }}</div></section>{% endif %}</div>
 </div>
 {% endblock %}

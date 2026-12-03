@@ -43,7 +43,7 @@ final readonly class TesttrackController
     public function page(Request $request, string $api, string $page): Response
     {
         if ($request->isMethod('POST') && (!SameOrigin::check($request) || !$this->canOperate())) {
-            return $this->message('You cannot change the simulated data: it takes the operator role, from these pages.', 403);
+            return $this->message('error.operator', 403);
         }
 
         return $this->ask($request, '/'.$api.'/'.$page);
@@ -52,7 +52,7 @@ final readonly class TesttrackController
     private function ask(Request $request, string $path): Response
     {
         $options = [
-            'headers' => [Screens::EMBED => $this->urls->generate('testtrack_home')],
+            'headers' => [Screens::EMBED => $this->urls->generate('testtrack_home'), 'Accept-Language' => $request->getLocale()],
             'query' => $request->query->all(),
             'max_redirects' => 0,
             'timeout' => 5,
@@ -67,14 +67,14 @@ final readonly class TesttrackController
             $headers = $response->getHeaders(false);
             $content = $response->getContent(false);
         } catch (TransportExceptionInterface) {
-            return $this->message('Testtrack does not answer at '.$this->url.'. Start it with "vendor/bin/testtrack serve", or set testtrack.url.', 503);
+            return $this->message('error.down', 503, ['%url%' => $this->url]);
         }
 
         if (isset($headers['location'][0])) {
             return new RedirectResponse($headers['location'][0], $status);
         }
         if (!str_starts_with($headers['content-type'][0] ?? '', 'application/json')) {
-            return $this->message(str_starts_with($headers['content-type'][0] ?? '', 'text/plain') ? $content : 'Testtrack failed: see its output.', $status >= 400 ? $status : 502);
+            return $this->message(str_starts_with($headers['content-type'][0] ?? '', 'text/plain') ? $content : 'error.failed', $status >= 400 ? $status : 502);
         }
 
         /** @var array{page: string, api: string, apis: list<string>, counts: array<string, int|null>, html: string} $page */
@@ -84,9 +84,13 @@ final readonly class TesttrackController
         return new Response($this->twig->render('@Testtrack/page.html.twig', $page + ['read_only' => !$this->canOperate()]), $status);
     }
 
-    private function message(string $message, int $status): Response
+    /**
+     * @param string                $message    a translation key, or what Testtrack answered
+     * @param array<string, string> $parameters
+     */
+    private function message(string $message, int $status, array $parameters = []): Response
     {
-        return new Response($this->twig->render('@Testtrack/message.html.twig', ['message' => $message]), $status);
+        return new Response($this->twig->render('@Testtrack/message.html.twig', ['message' => $message, 'parameters' => $parameters]), $status);
     }
 
     private function canOperate(): bool
