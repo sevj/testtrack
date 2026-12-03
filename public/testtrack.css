@@ -1,0 +1,30 @@
+@layer switchyard {
+.tt-api{margin:0 0 12px;display:block}
+.tt-api select{width:100%;height:32px;padding:0 8px;background:var(--sy-panel);border:1px solid var(--sy-line);color:var(--sy-text);font:12px var(--sy-mono)}
+.tt-sel>*{background:var(--sy-row-sel)}
+.tt-inline{display:flex;gap:8px;align-items:center;margin:0}
+.tt-in{height:32px;padding:0 10px;background:var(--sy-field-bg);border:1px solid var(--sy-field-line);color:var(--sy-text);font:12px var(--sy-mono);min-width:0}
+.tt-json{display:block;width:100%;min-height:220px;box-sizing:border-box;padding:12px;background:var(--sy-field-bg);border:1px solid var(--sy-field-line);color:var(--sy-text);font:12.5px/1.7 var(--sy-mono);resize:vertical}
+.tt-form{display:flex;flex-direction:column;gap:12px;padding:16px 20px;margin:0;font:12px var(--sy-mono)}
+.tt-form label.row{display:grid;grid-template-columns:110px minmax(0,1fr);gap:12px;align-items:center;color:var(--sy-muted)}
+.tt-hist>div{display:grid;grid-template-columns:70px minmax(0,1fr);gap:12px;padding:12px 20px;border-bottom:1px solid var(--sy-line-soft);font:12px var(--sy-mono)}
+.tt-hist>div:last-child{border:0}
+.tt-ch{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font:12px var(--sy-mono);margin-top:8px}
+.tt-ch b{font-weight:500;color:var(--sy-muted);min-width:70px}
+.tt-ch del,.tt-ch ins{padding:2px 6px;text-decoration:none;overflow-wrap:anywhere}
+.tt-ch del{background:var(--sy-tint-bad);color:var(--sy-bad);text-decoration:line-through}
+.tt-ch ins{background:var(--sy-tint-ok);color:var(--sy-ok)}
+.tt-diff{border-bottom:1px solid var(--sy-line-soft)}
+.tt-diff:last-child{border:0}
+.tt-diff summary{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:12px 20px;cursor:pointer;list-style:none;font:12px var(--sy-mono)}
+.tt-diff summary::-webkit-details-marker{display:none}
+.tt-diff summary:hover{background:var(--sy-row-hover)}
+.tt-diff summary b{font-weight:500}
+.tt-diff summary>.sy-icon{transform:rotate(-90deg)}
+.tt-diff[open] summary>.sy-icon{transform:none}
+.tt-diff .sy-badge{width:56px;justify-content:center}
+.tt-res{color:var(--sy-muted);min-width:90px}
+.tt-call{margin-left:auto;color:var(--sy-muted)}
+.tt-body{padding:0 20px 16px 48px}
+.tt-path{overflow-wrap:anywhere}
+}

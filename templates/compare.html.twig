@@ -1,0 +1,30 @@
+{% extends 'layout.html.twig' %}
+{% import 'macros.html.twig' as ui %}
+{% block body %}
+<div class="sy-head">
+<div><h1>Compare</h1><div class="sub">{% if diff %}since “{{ diff.snapshot }}” · taken {{ diff.at|time }} UTC · {{ diff.calls }} call{{ diff.calls == 1 ? '' : 's' }} received{% else %}what a script changed, record by record{% endif %}</div></div>
+<div class="sy-actions">{% if diff %}<form class="tt-inline" method="post" action="{{ base }}/restore" data-confirm="Restore “{{ diff.snapshot }}”?" data-confirm-text="The records and tokens go back to what they were. The calls and the faults stay." data-confirm-action="Restore"><input type="hidden" name="name" value="{{ diff.snapshot }}"><button class="sy-btn">{{ icon('relaunch') }}Restore “{{ diff.snapshot }}”</button></form>{% endif %}{{ ui.snapshot(base) }}</div>
+</div>
+{% if not diff %}<section class="sy-panel"><div class="sy-empty">No snapshot yet. Take one, run your script, then come back here.</div></section>{% else %}
+<div class="sy-filters">{% for name in snapshots|keys %}<a class="sy-flt{{ name == diff.snapshot ? ' on' }}" href="{{ base }}/compare?from={{ name|url_encode }}">from <b>{{ name }}</b></a>{% endfor %}</div>
+<div class="sy-stats">
+<div class="sy-stat"><div class="sy-th">Added</div><div class="v{{ diff.count('added') ? ' ok' }}">{{ diff.count('added') }}</div></div>
+<div class="sy-stat"><div class="sy-th">Changed</div><div class="v{{ diff.count('changed') ? ' warning' }}">{{ diff.count('changed') }}</div></div>
+<div class="sy-stat"><div class="sy-th">Deleted</div><div class="v{{ diff.count('deleted') ? ' bad' }}">{{ diff.count('deleted') }}</div></div>
+<div class="sy-stat"><div class="sy-th">Unchanged</div><div class="v">{{ diff.unchanged }}</div></div>
+</div>
+<div class="sy-split">
+<section class="sy-panel"><div class="sy-ph"><h2>Differences</h2><span class="sub">{{ diff.differences|length }} record{{ diff.differences|length == 1 ? '' : 's' }}</span></div>
+{% for item in diff.differences %}{% set kind = item.kind %}
+<details class="tt-diff"{{ loop.index <= 5 ? ' open' }}><summary>{{ icon('chevron') }}<span class="sy-badge {{ {added: 'ok', changed: 'warning', deleted: 'bad'}[kind] }}">{{ kind|upper }}</span><span class="tt-res">{{ item.resource }}</span><b>{{ item.id }}</b><span class="tt-call">{{ ui.origin(item.last, base) }}</span></summary><div class="tt-body">{{ ui.fields(item.fields) }}</div></details>
+{% else %}<div class="sy-empty">Nothing changed.</div>{% endfor %}</section>
+{% set wrote = calls|filter(call => call.changes > 0 or call.status >= 400) %}
+<section class="sy-panel"><div class="sy-ph"><h2>Calls</h2><span class="sub">{{ diff.calls }} · {{ calls|filter(call => call.changes > 0)|length }} wrote</span></div>
+{% if wrote %}<div class="sy-table-wrap"><div class="sy-table" role="table" style="--cols:64px minmax(0,1fr) 90px">
+<div class="sy-tr head" role="row"><span role="columnheader">Call</span><span role="columnheader">Request</span><span role="columnheader">Changes</span></div>
+{% for call in wrote|slice(0, 50) %}<a class="sy-tr" role="row" href="{{ base }}/calls?call={{ call.id }}"><span role="cell">#{{ call.id }}</span><span role="cell" class="cell-stack"><span>{{ ui.method(call.method) }} {{ ui.status(call) }}</span><small class="tt-path">{{ call.path }}</small></span><span role="cell">{{ call.changes ?: '—' }}</span></a>{% endfor %}
+</div></div>{% endif %}
+<div class="sy-foot"><span>{{ calls|length - wrote|length }} that changed nothing hidden</span><a href="{{ base }}/calls">All calls</a></div></section>
+</div>
+{% endif %}
+{% endblock %}

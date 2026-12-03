@@ -8,6 +8,7 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Testtrack\Auth\Authentication;
+use Testtrack\Fault\Fault;
 use Testtrack\Storage\Database;
 
 /**
@@ -24,6 +25,9 @@ final class Api
 
     /** @var array<string, Route> */
     private array $routes = [];
+
+    /** @var array<string, \Closure(Database): void> */
+    private array $seeds = [];
 
     private ?ApiFormat $format = null;
 
@@ -61,6 +65,46 @@ final class Api
     {
         $route = new Route($method, $path, $handler);
         $this->routes[$route->name()] = $route;
+    }
+
+    /**
+     * A named data set.
+     *
+     * @param \Closure(Database): void $seed
+     */
+    public function seed(string $name, \Closure $seed): void
+    {
+        $this->seeds[$name] = $seed;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function seeds(): array
+    {
+        return array_keys($this->seeds);
+    }
+
+    /**
+     * Adds a data set's records to those already there, all of them or none.
+     */
+    public function load(string $seed, Database $db): void
+    {
+        $load = $this->seeds[$seed] ?? throw new \InvalidArgumentException(\sprintf('%s has no seed "%s". Known: %s.', $this->name, $seed, implode(', ', $this->seeds()) ?: 'none'));
+        $db->useRules($this->resources);
+        $db->transaction(static fn () => $load($db), origin: 'seed '.$seed);
+    }
+
+    /**
+     * @param string|null $on only this route, as "POST /contacts"; null for every call but those that give a token
+     */
+    public function addFault(Database $db, Fault $fault, int $times = 1, ?string $on = null): void
+    {
+        $routes = array_map(static fn (Route $route): string => $route->name(), $this->routes());
+        if (null !== $on && !\in_array($on, $routes, true)) {
+            throw new \InvalidArgumentException(\sprintf('No route "%s". Known: %s.', $on, implode(', ', $routes)));
+        }
+        $db->addFault($fault->kind, $on, max(1, $times), $fault->seconds);
     }
 
     /**

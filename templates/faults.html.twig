@@ -1,0 +1,21 @@
+{% extends 'layout.html.twig' %}
+{% block body %}
+<div class="sy-head"><div><h1>Faults</h1><div class="sub">what goes wrong in the next calls</div></div>
+{% if faults %}<div class="sy-actions"><form class="tt-inline" method="post" action="{{ base }}/clear-faults"><button class="sy-btn">Remove all</button></form></div>{% endif %}</div>
+<div class="sy-split">
+<section class="sy-panel"><div class="sy-ph"><h2>Waiting for a call</h2><span class="sub">{{ faults|length }}</span></div>
+{% if faults is empty %}<div class="sy-empty">None: every call is answered normally.</div>{% else %}<div class="sy-table-wrap"><div class="sy-table" role="table" style="--cols:140px minmax(0,1fr) 100px">
+<div class="sy-tr head" role="row"><span role="columnheader">Fault</span><span role="columnheader">On</span><span role="columnheader">Calls left</span></div>
+{% for fault in faults %}<div class="sy-tr" role="row"><span role="cell"><span class="sy-badge bad">{{ fault.kind }}</span></span><span role="cell">{{ fault.route ?? 'any call but the token ones' }}</span><span role="cell">{{ fault.remaining }}</span></div>{% endfor %}</div></div>
+<div class="sy-foot"><span>One fault per call, the oldest first</span></div>{% endif %}</section>
+<section class="sy-panel"><div class="sy-ph"><h2>Make calls fail</h2></div>
+<form class="tt-form" method="post" action="{{ base }}/fail">
+<label class="row">Fault<select class="tt-in" name="kind" id="kind"><option value="status">an error status</option>{% for kind in kinds %}<option value="{{ kind }}">{{ {html: 'an HTML error page (502)', 'rate-limited': 'too many requests (429)', 'revoke-tokens': 'the tokens are revoked', slow: 'saved, answered late', 'lost-answer': 'saved, but the answer is lost'}[kind] }}</option>{% endfor %}</select></label>
+<label class="row" data-show-for="kind" data-show-value="status">Status<input class="tt-in" name="status" type="number" min="400" max="599" value="503"></label>
+<label class="row" data-show-for="kind" data-show-value="slow|rate-limited">Seconds<input class="tt-in" name="seconds" type="number" min="1" max="120" value="5"></label>
+<label class="row">On<select class="tt-in" name="on"><option value="">any call but the token ones</option>{% for route in routes %}<option>{{ route }}</option>{% endfor %}</select></label>
+<label class="row">Calls<input class="tt-in" name="times" type="number" min="1" value="1"></label>
+<div><button class="sy-btn pri">Make them fail</button></div>
+</form></section>
+</div>
+{% endblock %}

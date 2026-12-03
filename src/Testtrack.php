@@ -6,6 +6,7 @@ namespace Testtrack;
 
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Testtrack\Screens\Screens;
 use Testtrack\Storage\Database;
 
 /**
@@ -72,6 +73,10 @@ final class Testtrack
     public function handle(Request $request): Reply
     {
         $path = $request->getPathInfo();
+        if (Screens::PREFIX === $path || str_starts_with($path, Screens::PREFIX.'/')) {
+            return new Reply(new Screens($this)->handle($request));
+        }
+
         $name = explode('.', $request->getHost())[0];
         if (!isset($this->apis[$name])) {
             [, $name, $rest] = [...explode('/', $path, 3), '', ''];

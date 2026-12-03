@@ -23,7 +23,24 @@ final readonly class Records
     public function insert(array $fields): Record
     {
         $this->rules?->validate($fields, $this, null);
-        $id = ($this->rules->ids ?? Ids::sequence())->next($this->db, $this->resource);
+
+        return $this->put($this->nextId(), $fields);
+    }
+
+    public function nextId(): string
+    {
+        return ($this->rules->ids ?? Ids::sequence())->next($this->db, $this->resource);
+    }
+
+    /**
+     * Replaces a record's fields, where update() merges them.
+     *
+     * @param array<string, mixed> $fields
+     */
+    public function replace(string $id, array $fields): Record
+    {
+        $this->get($id);
+        $this->rules?->validate($fields, $this, $id);
 
         return $this->put($id, $fields);
     }

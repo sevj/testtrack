@@ -1,0 +1,31 @@
+{% import 'macros.html.twig' as ui %}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ page|capitalize }} · {{ api.name }} · testtrack</title>
+<script>document.documentElement.setAttribute('data-js','');try{var t=localStorage.getItem('switchyard.theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="{{ prefix }}/assets/switchyard.css">
+<link rel="stylesheet" href="{{ prefix }}/assets/testtrack.css">
+<link rel="icon" href="data:,">
+<script type="module" src="{{ prefix }}/assets/switchyard.js"></script>
+</head>
+<body>
+<div class="sy-app">
+<nav class="sy-side" aria-label="testtrack">
+<a class="sy-brand" href="{{ base }}/data"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke-width="2.2"><path d="M2 17h20" style="stroke:var(--sy-text)"/><path d="M5 17c0-13 14-13 14 0" style="stroke:var(--sy-accent)"/></svg><span>testtrack</span></a>
+<label class="tt-api"><span class="sy-sr">API</span><select onchange="location.href='{{ prefix }}/'+this.value+'/{{ page }}'">{% for name in apis %}<option{{ name == api.name ? ' selected' }}>{{ name }}</option>{% endfor %}</select></label>
+{% for item in [['data', 'table', 'Data', records_count, ''], ['compare', 'swap', 'Compare', changed_count, ''], ['calls', 'list', 'Calls', missing_count ?: null, 'warning'], ['faults', 'alert', 'Faults', faults|length ?: null, 'bad']] %}
+<a class="sy-nav{{ item[0] == page ? ' on' }}" href="{{ base }}/{{ item[0] }}"{{ item[0] == page ? ' aria-current="page"' }}>{{ icon(item[1])|replace({' sm': ''})|raw }}{{ item[2] }}{% if item[3] is not null %}<span class="count {{ item[4] }}">{{ item[3] }}</span>{% endif %}</a>
+{% endfor %}
+<div class="sy-side-foot"><div class="sy-theme" role="group" aria-label="Theme">{% for theme in ['auto', 'light', 'dark'] %}<button type="button" class="sy-seg" data-theme-choice="{{ theme }}">{{ theme }}</button>{% endfor %}</div></div>
+</nav>
+<main class="sy-main">
+<div class="sy-top"><div class="sy-crumbs"><a href="{{ base }}/data">{{ api.name }}</a> <span class="slash">/</span> <span class="here">{{ page }}</span></div>
+{% if block('search') is defined %}<label class="sy-search">{{ icon('filter') }}<span class="sy-sr">Filter</span><input data-search placeholder="{{ block('search') }}" autocomplete="off"><span class="sy-kbd">/</span></label>{% endif %}</div>
+{% block body %}{% endblock %}
+</main>
+</div>
+</body>
+</html>
