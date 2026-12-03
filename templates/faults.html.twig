@@ -1,4 +1,4 @@
-{% extends 'layout.html.twig' %}
+{% extends layout %}
 {% block body %}
 <div class="sy-head"><div><h1>Faults</h1><div class="sub">what goes wrong in the next calls</div></div>
 {% if faults %}<div class="sy-actions"><form class="tt-inline" method="post" action="{{ base }}/clear-faults"><button class="sy-btn">Remove all</button></form></div>{% endif %}</div>

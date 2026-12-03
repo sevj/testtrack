@@ -15,6 +15,16 @@
             "type": "vcs",
             "url": "https://github.com/sevj/switchyard-ui",
             "no-api": true
+        },
+        {
+            "type": "vcs",
+            "url": "https://github.com/sevj/switchyard-kit",
+            "no-api": true
+        },
+        {
+            "type": "vcs",
+            "url": "https://github.com/sevj/switchyard-contracts",
+            "no-api": true
         }
     ],
     "require": {
@@ -30,10 +40,16 @@
         "friendsofphp/php-cs-fixer": "^3.95",
         "phpstan/phpstan": "^2.3",
         "phpunit/phpunit": "^12.4 || ^13.4",
-        "symfony/http-client": "^7.4 || ^8.0"
+        "sevj/switchyard-kit": "^1.7",
+        "symfony/framework-bundle": "^7.4 || ^8.0",
+        "symfony/http-client": "^7.4 || ^8.0",
+        "symfony/security-core": "^7.4 || ^8.0",
+        "symfony/twig-bundle": "^7.4 || ^8.0",
+        "symfony/yaml": "^7.4 || ^8.0"
     },
     "suggest": {
-        "symfony/http-client": "To call a simulated API from a test, without the server (Testing\\SimulatedApi)"
+        "symfony/http-client": "To call a simulated API from a test, without the server (Testing\\SimulatedApi)",
+        "sevj/switchyard-kit": "To show the screens in the Switchyard back office, in development (Bridge\\TesttrackBundle)"
     },
     "bin": [
         "bin/testtrack"

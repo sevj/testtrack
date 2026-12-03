@@ -43,8 +43,8 @@ final class Testtrack
 
     public function api(string $name, ApiDefinition $definition): void
     {
-        if (1 !== preg_match('/^[a-z0-9-]+$/D', $name)) {
-            throw new \InvalidArgumentException(\sprintf('"%s" cannot be a host name: use lowercase letters, digits and hyphens.', $name));
+        if ('assets' === $name || 1 !== preg_match('/^[a-z0-9-]+$/D', $name)) {
+            throw new \InvalidArgumentException(\sprintf('"%s" cannot name an API: use lowercase letters, digits and hyphens, and not "assets".', $name));
         }
         $this->apis[$name] = new Api($name, $definition);
     }
@@ -97,7 +97,7 @@ final class Testtrack
     {
         $path = $request->getPathInfo();
         if (Screens::PREFIX === $path || str_starts_with($path, Screens::PREFIX.'/')) {
-            return new Reply(new Screens($this)->handle($request));
+            return new Reply(new Screens($this, $request)->handle($request));
         }
 
         $name = explode('.', $request->getHost())[0];

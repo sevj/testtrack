@@ -98,3 +98,29 @@ write to the real API: give it a sandbox or a test account. The command asks bef
 docker compose run --rm php composer install
 docker compose run --rm php composer qa
 ```
+
+## In the Switchyard back office
+
+Optional, for development: with `sevj/switchyard-kit`, `Testtrack\Bridge\TesttrackBundle` shows the same screens as a
+product of the suite, under `/switchyard/testtrack`. The simulated APIs stay in their own process; the bundle asks it for
+the pages.
+
+```php
+// config/bundles.php: never "all", the bundle refuses the prod environment
+Testtrack\Bridge\TesttrackBundle::class => ['dev' => true, 'test' => true],
+```
+
+```yaml
+# config/packages/testtrack.yaml
+when@dev:
+    testtrack:
+        url: 'http://testtrack:8100'
+
+# config/routes/testtrack.yaml
+when@dev:
+    testtrack:
+        resource: '@TesttrackBundle/routes.php'
+```
+
+Protect `/switchyard/testtrack` like the other products (`ROLE_TESTTRACK_VIEWER`), its assets being public. Changing the
+data takes `ROLE_TESTTRACK_OPERATOR` or `ROLE_SWITCHYARD_ADMIN`.

@@ -27,4 +27,6 @@
 .tt-call{margin-left:auto;color:var(--sy-muted)}
 .tt-body{padding:0 20px 16px 48px}
 .tt-path{overflow-wrap:anywhere}
+/* A viewer of the suite: the server refuses the forms, the page does not show them. */
+.tt-readonly form[method=post],.tt-readonly a[href*="mode="]{display:none}
 }

@@ -7,6 +7,7 @@ namespace Testtrack\Screens;
 use Composer\InstalledVersions;
 use Switchyard\Ui\Twig\Format;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -31,13 +32,21 @@ use Twig\TwigFunction;
 final readonly class Screens
 {
     public const string PREFIX = '/_testtrack';
+    /** Asks for a page's content as JSON, its links starting with this header's value: see Bridge\TesttrackBundle. */
+    public const string EMBED = 'Testtrack-Embed';
 
     private const int ROWS = 200;
     private const int COLUMNS = 3;
     private const array TYPES = ['css' => 'text/css', 'js' => 'text/javascript', 'svg' => 'image/svg+xml', 'woff2' => 'font/woff2'];
 
-    public function __construct(private Testtrack $testtrack)
+    private string $prefix;
+    private bool $embedded;
+
+    public function __construct(private Testtrack $testtrack, Request $request)
     {
+        $base = (string) $request->headers->get(self::EMBED);
+        $this->embedded = 1 === preg_match('#^(/[\w.-]+)+$#D', $base);
+        $this->prefix = $this->embedded ? $base : self::PREFIX;
     }
 
     public function handle(Request $request): Response
@@ -52,7 +61,7 @@ final readonly class Screens
             return new Response('testtrack.php names no API.', 404, ['Content-Type' => 'text/plain']);
         }
         if (!\in_array($path[0], $names, true)) {
-            return '' === $path[0] ? new RedirectResponse(self::PREFIX.'/'.$names[0].'/data') : new Response('No such API.', 404, ['Content-Type' => 'text/plain']);
+            return '' === $path[0] ? new RedirectResponse($this->prefix.'/'.$names[0].'/data') : new Response('No such API.', 404, ['Content-Type' => 'text/plain']);
         }
 
         $api = $this->testtrack->get($path[0]);
@@ -61,7 +70,7 @@ final readonly class Screens
         $page = $path[1] ?? 'data';
 
         if ($request->isMethod('POST')) {
-            return self::sameOrigin($request) ? $this->act($page, $request, $api, $db) : new Response('Refused: sent from another site.', 403, ['Content-Type' => 'text/plain']);
+            return SameOrigin::check($request) ? $this->act($page, $request, $api, $db) : new Response('Refused: sent from another site.', 403, ['Content-Type' => 'text/plain']);
         }
 
         return match ($page) {
@@ -201,7 +210,7 @@ final readonly class Screens
      */
     private function to(Api $api, string $page, array $query = []): Response
     {
-        return new RedirectResponse(self::PREFIX.'/'.$api->name.'/'.$page.([] === $query ? '' : '?'.http_build_query($query)), 303);
+        return new RedirectResponse($this->prefix.'/'.$api->name.'/'.$page.([] === $query ? '' : '?'.http_build_query($query)), 303);
     }
 
     /**
@@ -213,39 +222,36 @@ final readonly class Screens
         $latest = array_key_first($snapshots);
 
         $twig = new Environment(new FilesystemLoader(\dirname(__DIR__, 2).'/templates'), ['strict_variables' => true]);
-        $twig->addFunction(new TwigFunction('icon', static fn (string $name): string => \sprintf('<svg class="sy-icon sm" aria-hidden="true"><use href="%s/assets/icons.svg#%s"></use></svg>', self::PREFIX, $name), ['is_safe' => ['html']]));
+        $twig->addFunction(new TwigFunction('icon', fn (string $name): string => \sprintf('<svg class="sy-icon sm" aria-hidden="true"><use href="%s/assets/%sicons.svg#%s"></use></svg>', $this->prefix, $this->embedded ? 'ui/' : '', $name), ['is_safe' => ['html']]));
         $twig->addFunction(new TwigFunction('json', Format::json(...), ['is_safe' => ['html']]));
         $twig->addFilter(new TwigFilter('text', FieldChange::text(...)));
         $twig->addFilter(new TwigFilter('pretty', self::prettyBody(...)));
         $twig->addFilter(new TwigFilter('time', static fn (string $at): string => new \DateTimeImmutable($at)->format('H:i:s')));
 
-        return new Response($twig->render($page.'.html.twig', $context + [
+        $counts = [
+            'data' => array_sum($db->counts()),
+            'compare' => null === $latest ? null : \count($db->diff($latest)->differences),
+            'calls' => \count(array_filter($db->calls(1000), static fn (array $call): bool => 0 === $call['simulated'])) ?: null,
+            'faults' => \count($db->faults()) ?: null,
+        ];
+        $html = $twig->render($page.'.html.twig', $context + [
+            'layout' => $this->embedded ? 'embedded.html.twig' : 'layout.html.twig',
             'page' => $page,
             'api' => $api,
             'definition' => $api->definition::class,
             'apis' => $this->testtrack->names(),
-            'base' => self::PREFIX.'/'.$api->name,
-            'prefix' => self::PREFIX,
+            'base' => $this->prefix.'/'.$api->name,
+            'prefix' => $this->prefix,
             'snapshots' => $snapshots,
             'faults' => $db->faults(),
-            'records_count' => array_sum($db->counts()),
-            'changed_count' => null === $latest ? null : \count($db->diff($latest)->differences),
-            'missing_count' => \count(array_filter($db->calls(1000), static fn (array $call): bool => 0 === $call['simulated'])),
-        ]), $status);
-    }
+            'records_count' => $counts['data'],
+            'changed_count' => $counts['compare'],
+            'missing_count' => $counts['calls'] ?? 0,
+        ]);
 
-    /**
-     * Any page open in the browser could send a form to this address.
-     */
-    private static function sameOrigin(Request $request): bool
-    {
-        $site = $request->headers->get('Sec-Fetch-Site');
-        if (null !== $site) {
-            return 'same-origin' === $site;
-        }
-        $origin = $request->headers->get('Origin');
-
-        return null === $origin || $origin === $request->getSchemeAndHttpHost();
+        return $this->embedded
+            ? new JsonResponse(['page' => $page, 'api' => $api->name, 'apis' => $this->testtrack->names(), 'counts' => $counts, 'html' => $html], $status)
+            : new Response($html, $status);
     }
 
     private static function asset(string $file): Response
